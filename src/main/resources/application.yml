@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: dormitory-assistant
+  
+  datasource:
+    url: jdbc:mysql://localhost:3306/dormitory_assistant?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: root
+    password: 11111111
+  
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: true
+        hbm2ddl:
+          auto: update
+  
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+server:
+  port: 8083
+
+# 大模型API配置
+ai:
+  model:
+    api-key: ${AI_API_KEY:your-api-key-here}
+    base-url: ${AI_BASE_URL:https://api.openai.com/v1}
+    model-name: ${AI_MODEL_NAME:gpt-3.5-turbo}
+
+logging:
+  level:
+    com.dormitory: DEBUG
+    org.springframework.web: DEBUG

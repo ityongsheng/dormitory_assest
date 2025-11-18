@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宿舍分配助手系统 - 管理后台</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .navbar-brand {
+            font-weight: bold;
+        }
+        .card {
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border: none;
+        }
+        .btn-primary {
+            background: linear-gradient(45deg, #007bff, #0056b3);
+            border: none;
+        }
+        .btn-success {
+            background: linear-gradient(45deg, #28a745, #1e7e34);
+            border: none;
+        }
+        .btn-info {
+            background: linear-gradient(45deg, #17a2b8, #117a8b);
+            border: none;
+        }
+        .btn-warning {
+            background: linear-gradient(45deg, #ffc107, #e0a800);
+            border: none;
+        }
+        .btn-danger {
+            background: linear-gradient(45deg, #dc3545, #c82333);
+            border: none;
+        }
+        .loading {
+            display: none;
+        }
+        .alert {
+            border-radius: 10px;
+        }
+        .form-control:focus {
+            border-color: #007bff;
+            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+        }
+        .table th {
+            background-color: #f8f9fa;
+            border-top: none;
+        }
+        .modal-header {
+            background: linear-gradient(45deg, #007bff, #0056b3);
+            color: white;
+        }
+        .modal-header .btn-close {
+            filter: invert(1);
+        }
+        .sidebar {
+            background: #f8f9fa;
+            min-height: calc(100vh - 56px);
+            padding: 1rem 0;
+        }
+        .sidebar .nav-link {
+            color: #495057;
+            padding: 0.75rem 1rem;
+            border-radius: 0.375rem;
+            margin: 0.25rem 0.5rem;
+        }
+        .sidebar .nav-link:hover {
+            background-color: #e9ecef;
+        }
+        .sidebar .nav-link.active {
+            background-color: #007bff;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-home me-2"></i>宿舍分配助手系统 - 管理后台
+            </a>
+            <div class="navbar-nav ms-auto">
+                <div class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-user me-1"></i><span id="userName">管理员</span>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="#" onclick="logout()">
+                            <i class="fas fa-sign-out-alt me-2"></i>退出登录
+                        </a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- 侧边栏 -->
+            <div class="col-md-2 sidebar">
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#" onclick="showSection('users')">
+                            <i class="fas fa-users me-2"></i>用户管理
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showSection('dormitories')">
+                            <i class="fas fa-building me-2"></i>宿舍管理
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showSection('students')">
+                            <i class="fas fa-user-graduate me-2"></i>学生管理
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showSection('assignment')">
+                            <i class="fas fa-random me-2"></i>宿舍分配
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showSection('results')">
+                            <i class="fas fa-chart-bar me-2"></i>分配结果
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- 主内容区域 -->
+            <div class="col-md-10">
+                <div class="container-fluid mt-4">
+                    <!-- 用户管理 -->
+                    <div id="usersSection" class="content-section">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h4><i class="fas fa-users me-2"></i>用户管理</h4>
+                            <div>
+                                <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                                    <i class="fas fa-plus me-1"></i>添加用户
+                                </button>
+                                <button class="btn btn-info btn-sm" data-bs-toggle="modal" data-bs-target="#batchImportModal">
+                                    <i class="fas fa-upload me-1"></i>批量导入用户
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-striped" id="usersTable">
+                                <thead>
+                                    <tr>
+                                        <th>用户名</th>
+                                        <th>真实姓名</th>
+                                        <th>角色</th>
+                                        <th>状态</th>
+                                        <th>最后登录</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- 用户数据将通过JavaScript动态加载 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 宿舍管理 -->
+                    <div id="dormitoriesSection" class="content-section" style="display: none;">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h4><i class="fas fa-building me-2"></i>宿舍管理</h4>
+                            <div>
+                                <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addDormitoryModal">
+                                    <i class="fas fa-plus me-1"></i>添加宿舍
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-striped" id="dormitoriesTable">
+                                <thead>
+                                    <tr>
+                                        <th>宿舍楼</th>
+                                        <th>宿舍号</th>
+                                        <th>完整编号</th>
+                                        <th>性别</th>
+                                        <th>容量</th>
+                                        <th>已分配</th>
+                                        <th>状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- 宿舍数据将通过JavaScript动态加载 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 学生管理 -->
+                    <div id="studentsSection" class="content-section" style="display: none;">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h4><i class="fas fa-user-graduate me-2"></i>学生管理</h4>
+                            <div>
+                                <button class="btn btn-success btn-sm" onclick="exportStudents()">
+                                    <i class="fas fa-download me-1"></i>导出Excel
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-striped" id="studentsTable">
+                                <thead>
+                                    <tr>
+                                        <th>姓名</th>
+                                        <th>学号</th>
+                                        <th>性别</th>
+                                        <th>班级</th>
+                                        <th>填表状态</th>
+                                        <th>分配状态</th>
+                                        <th>宿舍号</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- 学生数据将通过JavaScript动态加载 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 宿舍分配 -->
+                    <div id="assignmentSection" class="content-section" style="display: none;">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5 class="mb-0">执行宿舍分配</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <form id="assignmentForm">
+                                            <div class="mb-3">
+                                                <label for="batchName" class="form-label">批次名称</label>
+                                                <input type="text" class="form-control" id="batchName" name="batchName" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="assignmentClassName" class="form-label">班级</label>
+                                                <input type="text" class="form-control" id="assignmentClassName" name="className" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="assignmentGender" class="form-label">性别</label>
+                                                <select class="form-select" id="assignmentGender" name="gender" required>
+                                                    <option value="">请选择性别</option>
+                                                    <option value="MALE">男</option>
+                                                    <option value="FEMALE">女</option>
+                                                </select>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="availableDormitories" class="form-label">可用宿舍号（可选）</label>
+                                                <input type="text" class="form-control" id="availableDormitories" name="availableDormitories" 
+                                                       placeholder="多个宿舍号用逗号分隔，如：A101,A102,A103">
+                                                <div class="form-text">留空则使用所有可用宿舍</div>
+                                            </div>
+                                            <div class="mb-3">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="useAiAnalysis" name="useAiAnalysis">
+                                                    <label class="form-check-label" for="useAiAnalysis">
+                                                        启用AI智能分析
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <button type="submit" class="btn btn-warning">
+                                                <i class="fas fa-random me-2"></i>开始分配
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5 class="mb-0">分配进度</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="assignmentProgress" style="display: none;">
+                                            <div class="progress mb-3">
+                                                <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                                     role="progressbar" style="width: 0%"></div>
+                                            </div>
+                                            <p class="text-center">正在执行宿舍分配...</p>
+                                        </div>
+                                        <div id="assignmentResult" style="display: none;">
+                                            <!-- 分配结果将在这里显示 -->
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 分配结果 -->
+                    <div id="resultsSection" class="content-section" style="display: none;">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h4><i class="fas fa-chart-bar me-2"></i>分配结果</h4>
+                            <div>
+                                <button class="btn btn-success btn-sm" onclick="exportAllResults()">
+                                    <i class="fas fa-download me-1"></i>导出所有结果
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-striped" id="resultsTable">
+                                <thead>
+                                    <tr>
+                                        <th>批次名称</th>
+                                        <th>班级</th>
+                                        <th>性别</th>
+                                        <th>分配时间</th>
+                                        <th>状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- 分配结果数据将通过JavaScript动态加载 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加用户模态框 -->
+    <div class="modal fade" id="addUserModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">添加用户</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addUserForm">
+                        <div class="mb-3">
+                            <label for="modalUsername" class="form-label">用户名</label>
+                            <input type="text" class="form-control" id="modalUsername" name="username" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="modalPassword" class="form-label">密码</label>
+                            <input type="password" class="form-control" id="modalPassword" name="password" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="modalRealName" class="form-label">真实姓名</label>
+                            <input type="text" class="form-control" id="modalRealName" name="realName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="modalRole" class="form-label">角色</label>
+                            <select class="form-select" id="modalRole" name="role" required>
+                                <option value="">请选择角色</option>
+                                <option value="ADMIN">管理员</option>
+                                <option value="STUDENT">学生</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="addUser()">添加</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 批量导入学生模态框 -->
+    <div class="modal fade" id="batchImportModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">批量导入用户</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="batchImportForm" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label for="csvFile" class="form-label">选择CSV文件</label>
+                            <input type="file" class="form-control" id="csvFile" name="file" accept=".csv" required>
+                            <div class="form-text">请选择CSV格式文件，包含姓名、学号、密码（身份证号）、班级四列</div>
+                        </div>
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>CSV文件格式要求：</strong><br>
+                            第一行：姓名,学号,密码（身份证号）,班级<br>
+                            示例：张三,2024001,110101199001011234,22大数据1班<br>
+                            注意：学号不能重复，密码为身份证号，班级为必填项
+                        </div>
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            导入前请确保CSV文件格式正确，错误的行将被跳过
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="batchImportStudents()">导入</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加宿舍模态框 -->
+    <div class="modal fade" id="addDormitoryModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">添加宿舍</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addDormitoryForm">
+                        <div class="mb-3">
+                            <label for="modalBuilding" class="form-label">宿舍楼（字母）</label>
+                            <input type="text" class="form-control" id="modalBuilding" name="building" 
+                                   placeholder="例如：A、B、C、D" pattern="[A-Za-z]+" required>
+                            <div class="form-text">请输入字母，如：A、B、C、D等</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="modalRoomNumber" class="form-label">宿舍号（数字）</label>
+                            <input type="number" class="form-control" id="modalRoomNumber" name="roomNumber" 
+                                   placeholder="例如：101、102、201" min="1" required>
+                            <div class="form-text">请输入数字，如：101、102、201等</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="modalGender" class="form-label">性别</label>
+                            <select class="form-select" id="modalGender" name="gender" required>
+                                <option value="">请选择性别</option>
+                                <option value="MALE">男</option>
+                                <option value="FEMALE">女</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="modalCapacity" class="form-label">容量</label>
+                            <input type="number" class="form-control" id="modalCapacity" name="capacity" value="7" min="1" max="10" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="modalDescription" class="form-label">描述</label>
+                            <textarea class="form-control" id="modalDescription" name="description" rows="2"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="addDormitory()">添加</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 消息提示区域 -->
+    <div id="alertContainer" class="position-fixed" style="top: 20px; right: 20px; z-index: 1050;">
+        <!-- 消息将通过JavaScript动态添加 -->
+    </div>
+
+    <!-- 加载指示器 -->
+    <div id="loadingIndicator" class="loading position-fixed top-50 start-50 translate-middle" style="z-index: 1060;">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">加载中...</span>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>
